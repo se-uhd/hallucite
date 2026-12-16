@@ -15,6 +15,7 @@ as for the real one.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import re
 import subprocess
@@ -269,8 +270,8 @@ def main() -> int:
                 break
         if made:
             ok += 1
-            expected.append("\t".join([pdf.stem, want[0], str(want[1]), str(want[2]),
-                                       ",".join(str(n) for n in want[3])]))
+            expected.append([pdf.stem, want[0], str(want[1]), str(want[2]),
+                             ",".join(str(n) for n in want[3])])
             print(f"  ok   {pdf.stem:28s} {want[0]:16s} refs={want[1]:4d} "
                   f"pages={made[1]} (from {made[0]})")
         else:
@@ -278,11 +279,12 @@ def main() -> int:
             (out / (pdf.stem + ".pdf")).unlink(missing_ok=True)
             print(f"  FAIL {pdf.stem:28s} want={want} got={got}")
     if not a.only:
-        (out / "EXPECTED.tsv").write_text(
-            "# paper\tstyle\treferences\tunparsed\tmissing_numbers\n"
-            "# Written from the REAL papers, not from the fixtures, so the committed net is\n"
-            "# tied to what the corpus actually extracts. Regenerate with this script.\n"
-            + "\n".join(expected) + "\n", encoding="utf-8")
+        # Written from the REAL papers, not from the fixtures, so the committed net is tied to
+        # what the corpus actually extracts.
+        with (out / "EXPECTED.csv").open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["paper", "style", "references", "unparsed", "missing_numbers"])
+            w.writerows(expected)
     print(f"\n{ok} reproduced, {bad} failed")
     return 1 if bad else 0
 

@@ -94,6 +94,7 @@ alignment that fixture exists to test).
 """
 from __future__ import annotations
 
+import csv
 import gzip
 import io
 import json
@@ -1481,7 +1482,7 @@ def tier4j_corpus_shapes() -> None:
     and nobody's authorship does. The generator refuses to write a fixture whose extraction does
     not match the real paper's, so each one reproduces the behavior it was derived from.
 
-    `corpus/EXPECTED.tsv` is written from the REAL papers rather than from the fixtures, so this
+    `corpus/EXPECTED.csv` is written from the REAL papers rather than from the fixtures, so this
     asserts against what the corpus actually extracts and not against the thing under test. 55
     papers, 2857 references, 0 unparsed, and the one printed entry number no reference carries."""
     print("Tier 4j: every corpus bibliography shape (synthetic fixtures, no network/DB)")
@@ -1489,7 +1490,7 @@ def tier4j_corpus_shapes() -> None:
     import reference_parser as RP
 
     corpus = FIXTURES / "corpus"
-    expected = corpus / "EXPECTED.tsv"
+    expected = corpus / "EXPECTED.csv"
     if not expected.exists():
         C.fail(f"missing {expected}")
         return
@@ -1497,8 +1498,8 @@ def tier4j_corpus_shapes() -> None:
         C.skip("pdftotext (poppler) not installed; corpus-shape tier skipped")
         return
 
-    rows = [l.split("\t") for l in expected.read_text(encoding="utf-8").splitlines()
-            if l.strip() and not l.startswith("#")]
+    with expected.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f))[1:]
     C.eq(len(rows), 55, "every corpus paper has a fixture and an expectation")
 
     total, unparsed_total, bad = 0, 0, []
